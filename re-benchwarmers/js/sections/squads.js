@@ -3,9 +3,9 @@
 //
 // Nobody is a special case: the lists hold everyone, counted by the same rules. If `data.team.me` is a display
 // name, that person's row is labelled "Me" in bold, and nothing else differs.
-import { h, card, legend, tooltip, focusEvent, dataTable } from "../ui.js?v=93b8fe72c7";
-import { palette, frame, yGrid, xTime } from "../charts.js?v=93b8fe72c7";
-import * as F from "../format.js?v=93b8fe72c7";
+import { h, card, legend, tooltip, focusEvent, dataTable } from "../ui.js?v=6ed842be6b";
+import { palette, frame, yGrid, xTime } from "../charts.js?v=6ed842be6b";
+import * as F from "../format.js?v=6ed842be6b";
 
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const IDS = ["squadsize-card", "squadrecord-card"];
@@ -85,15 +85,12 @@ function renderSize(el, { P, seasons, priv }) {
   const later = rows.filter((r) => !r.s.first);   // our very first squad had nobody to return
   const share = later.length ? d3.sum(later, (r) => r.back) / d3.sum(later, (r) => r.back + r.fresh) : null;
   const last = rows[rows.length - 1];
-  const startOf = (r) => (r.s.games.length ? r.s.games[0]._date : r.s.start);
-  const side = { length: rows.filter((r, i) => i && d3.timeDay.count(startOf(rows[i - 1]), startOf(r)) <= 35).length };   // seasons that began alongside another
   const c = card(el, {
     title: `A typical squad has ${ppl(d3.median(rows, (r) => r.back + r.fresh))}` +
       (share != null ? `; ${F.pct(share)} of them had been in an earlier squad of ours` : "") +
       (last.s.first ? "" : `. The latest has ${F.int(last.back)} returning and ${F.int(last.fresh)} new`),
     sub: "Two lines, one point per season on the date of its first game: everyone on the squad list, and those of them who had been in an earlier squad of ours. " +
       "The shaded gap between the lines is the people new to the team that season. " +
-      (side.length ? "When we ran two squads at once, the line follows the one with more returning people and the other is drawn on its own. " : "") +
       "These are squad lists, not who said yes to each game.",
   });
   tagPrivate(c, priv);   // no names are drawn, but the card exists only where the squad lists do
@@ -101,22 +98,17 @@ function renderSize(el, { P, seasons, priv }) {
   const f = frame(c.body, { height: 250, margin: { left: 30, right: narrow ? 46 : 118, top: 14, bottom: 24 } });
   const { g, w, h: hh } = f;
   // a real date axis: each season sits on the date of its first game (two that began in the same month stay apart)
-  const pts = rows.map((r) => ({ ...r, at: r.s.games.length ? r.s.games[0]._date : r.s.start, all: r.back + r.fresh }));
+  const pts = rows.map((r) => ({ ...r, at: r.s.games.length ? r.s.games[0]._date : r.s.start, all: r.back + r.fresh }))
+    .sort((p1, p2) => p1.at - p2.at);
   const [a, b] = d3.extent(pts, (d) => d.at);
   const x = d3.scaleTime().domain([d3.timeDay.offset(a, -14), d3.timeDay.offset(b, 14)]).range([0, w]);
   const y = d3.scaleLinear().domain([0, d3.max(pts, (d) => d.all)]).nice(4).range([hh, 0]);
   yGrid(g, y, w, { ticks: 4 });
   xTime(g, x, hh);
-  // We have sometimes run two squads at once, on different nights. Joining those in date order would zig-zag between
-  // two different groups of people, so the line follows one squad through each such spell (the one with more
-  // returning people) and the other squad is drawn on its own, off the line.
-  const spells = [];
-  for (const d of pts) {
-    const cur = spells[spells.length - 1];
-    if (cur && d3.timeDay.count(cur[0].at, d.at) <= 35) cur.push(d); else spells.push([d]);
-  }
-  const main = spells.map((sp) => sp.slice().sort((p1, p2) => p2.back - p1.back || p2.all - p1.all)[0]);
-  const runs = [main, ...pts.filter((d) => !main.includes(d)).map((d) => [d])];
+  // Every season is a point on the one line, in the order of its first game, including two squads we ran at once on
+  // different nights (Joel, 13 Dec 2026: "have the slightly off seasons be part of the series, using their first game
+  // dates"). They used to be drawn off the line, so it would not zig-zag between two groups of people.
+  const runs = [pts];
   const series = [{ key: "all", color: P.ink2 }, { key: "back", color: P.soccer }];
   for (const run of runs) {
     // the gap between the lines: people new to the team

@@ -1,10 +1,10 @@
 // League results: form guide, running goal difference, scorelines, splits, rolling form,
 // attack against defence, winning margins, streaks,
 // and (only where the data has opponents' names) head-to-head records.
-import { inPeriod, toMonth } from "../state.js?v=93b8fe72c7";
-import { h, card, legend, tooltip, focusEvent, segmented, dataTable } from "../ui.js?v=93b8fe72c7";
-import { palette, frame, yGrid, xTime, inkOn, moreShade, barPath } from "../charts.js?v=93b8fe72c7";
-import * as F from "../format.js?v=93b8fe72c7";
+import { inPeriod, toMonth } from "../state.js?v=6ed842be6b";
+import { h, card, legend, tooltip, focusEvent, segmented, dataTable } from "../ui.js?v=6ed842be6b";
+import { palette, frame, yGrid, xTime, inkOn, moreShade, barPath } from "../charts.js?v=6ed842be6b";
+import * as F from "../format.js?v=6ed842be6b";
 
 let splitBy = "kick";
 
@@ -221,95 +221,10 @@ function renderForm(el, games) {
 
 // ---------------------------------------------------------------- 2. goal difference running total
 
+// Joel, 13 Dec 2026: "make GD chart same as the points chart": goal difference a game over the last few games,
+// drawn by the same code as the points card (rollingChart) so the two stay alike. It was a running total.
 function renderGd(el, games) {
-  const P = palette();
-  let cum = 0;
-  const pts = games.map((r) => { const d = r.gf == null ? 0 : r.gf - r.ga; cum += d; return { r, d, cum, date: r._date }; });
-  const n = pts.length, total = cum;
-  // best and worst run of consecutive games (about a season's worth)
-  const W = n >= 16 ? 8 : n >= 10 ? 5 : 0;
-  let best = null, worst = null;
-  for (let i = 0; W && i + W <= n; i++) {
-    const run = { v: pts[i + W - 1].cum - (i ? pts[i - 1].cum : 0), from: pts[i], to: pts[i + W - 1] };
-    if (!best || run.v > best.v) best = run;
-    if (!worst || run.v < worst.v) worst = run;
-  }
-  const word = { 8: "eight", 5: "five" }[W];
-  const where = total ? `We are ${pl(Math.abs(total), "goal")} ${total < 0 ? "down" : "up"} over ${pl(n, "game")}` : `We are level on goals over ${pl(n, "game")}`;
-  const columns = [{ label: "Date", value: (d) => F.fmtDate(d.r.date) }, { label: "Score", num: true, value: (d) => score(d.r) },
-    { label: "Result", value: (d) => RES[d.r.result] }, { label: "Running total", num: true, value: (d) => signed(d.cum) }];
-  const c = card(el, {
-    title: !n ? "Goal difference, running total" : W ? `${where}; the best ${word}-game run was ${signed(best.v)}, the worst ${signed(worst.v)}` : where,
-    sub: "Goals scored minus goals let in, added up game by game. The line climbs when we outscore the other team and drops when we don't." +
-      (W ? ` Shaded: the best run (${fmtRange(best.from.r.date, best.to.r.date)}) and the worst (${fmtRange(worst.from.r.date, worst.to.r.date)}).` : "") +
-      (games.some((r) => r.gf == null) ? " A forfeit adds no goals either way." : ""),
-  });
-  if (!n) return noGames(c, columns);
-
-  // the running total is written past the end of the line: a three-figure one needs a little more room than the usual margin
-  const right = Math.max(34, 12 + 7 * signed(total).length);
-  const f = frame(c.body, { height: 260, margin: { left: 42, right, top: 26 } });
-  const { svg, g, w, h: ht } = f;
-  let [d0, d1] = d3.extent(pts, (d) => d.date);
-  if (d3.timeDay.count(d0, d1) < 28) { d0 = d3.timeDay.offset(d0, -14); d1 = d3.timeDay.offset(d1, 14); }
-  const x = d3.scaleTime().domain([d0, d1]).range([0, w]);
-  const [lo, hi] = d3.extent([0, ...pts.map((d) => d.cum)]);
-  const pad = Math.max(1, (hi - lo) * 0.08);
-  const y = d3.scaleLinear().domain([lo - (lo < 0 ? pad : 0), hi + pad]).range([ht, 0]);
-
-  // the best and worst runs sit behind everything as quiet bands
-  const bands = W ? [{ run: best, text: `best ${signed(best.v)}` }, { run: worst, text: `worst ${signed(worst.v)}` }] : [];
-  for (const b of bands) {
-    b.x0 = x(b.run.from.date); b.x1 = Math.max(x(b.run.to.date), b.x0 + 3);
-    g.append("rect").attr("x", b.x0).attr("y", 0).attr("width", b.x1 - b.x0).attr("height", ht).attr("fill", P.wash).attr("rx", 3);
-  }
-  // a gridline that lands on the x axis would double it up: the axis line stands in for it
-  yGrid(g, y, w, { ticks: 4, format: signed }).selectAll("line").filter((d) => y(d) > ht - 5).remove();
-  xTime(g, x, ht);
-  const y0 = Math.round(y(0)) + 0.5;
-  g.append("line").attr("x1", 0).attr("x2", w).attr("y1", y0).attr("y2", y0).attr("stroke", P.muted).attr("stroke-width", 1).attr("shape-rendering", "crispEdges");
-
-  const steps = [{ date: pts[0].date, cum: 0 }, ...pts];
-  g.append("path").datum(steps).attr("fill", P.soccer).attr("opacity", 0.12)
-    .attr("d", d3.area().curve(d3.curveStepAfter).x((d) => x(d.date)).y0(y(0)).y1((d) => y(d.cum)));
-  g.append("path").datum(steps).attr("fill", "none").attr("stroke", P.soccer).attr("stroke-width", 2).attr("stroke-linejoin", "round").attr("stroke-linecap", "round")
-    .attr("d", d3.line().curve(d3.curveStepAfter).x((d) => x(d.date)).y((d) => y(d.cum)));
-  const last = pts[n - 1];
-  g.append("circle").attr("cx", x(last.date)).attr("cy", y(last.cum)).attr("r", 4).attr("fill", P.soccer).attr("stroke", P.surface).attr("stroke-width", 2);
-  g.append("text").attr("class", "annot halo").attr("x", x(last.date) + 8).attr("y", y(last.cum)).attr("dy", "0.32em").text(signed(last.cum));
-  bandLabels(g, bands, w + right - 4);
-
-  // hover: nearest match day (a double-header shows both games)
-  const days = d3.groups(pts, (d) => +d.date).map(([, v]) => ({ date: v[0].date, games: v, cum: v[v.length - 1].cum }));
-  const cross = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", ht).attr("visibility", "hidden");
-  const ring = g.append("circle").attr("r", 5).attr("fill", P.soccer).attr("stroke", P.surface).attr("stroke-width", 2).attr("visibility", "hidden");
-  const RC = resColors(P);
-  let idx = days.length - 1;
-  const showAt = (i, ev) => {
-    idx = Math.max(0, Math.min(days.length - 1, i));
-    const d = days[idx];
-    cross.attr("visibility", "visible").attr("x1", x(d.date)).attr("x2", x(d.date));
-    ring.attr("visibility", "visible").attr("cx", x(d.date)).attr("cy", y(d.cum));
-    tooltip.show(ev, { title: `${DAY(d.date)} ${F.fmtDate(d.date)}`, rows: [
-      ...d.games.map((q) => ({ label: `${RES[q.r.result]}${q.r._opp ? ` v ${opp.name(q.r)}` : ""}`, value: score(q.r), color: RC[q.r.result] })),
-      { label: "Running total", value: signed(d.cum), color: P.soccer, mark: "line" }] });
-  };
-  const hide = () => { cross.attr("visibility", "hidden"); ring.attr("visibility", "hidden"); tooltip.hide(); };
-  const bis = d3.bisector((d) => d.date).center;
-  g.append("rect").attr("class", "hit").attr("width", w).attr("height", ht)
-    .on("pointermove", (ev) => showAt(bis(days, x.invert(d3.pointer(ev)[0])), ev))
-    .on("pointerleave", hide);
-  svg.attr("tabindex", 0).attr("aria-label", "Running goal difference: use arrow keys to step through match days")
-    .on("focus", function () { showAt(idx, focusEvent(this)); })
-    .on("blur", hide)
-    .on("keydown", function (ev) {
-      if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
-        ev.preventDefault();
-        showAt(idx + (ev.key === "ArrowLeft" ? -1 : 1), focusEvent(ring.node()));
-      }
-    });
-  legend(c.legend, []);
-  c.setTable(columns, pts.slice().reverse());
+  rollingChart(el, games, GD_FORM);
 }
 
 // ---------------------------------------------------------------- 3. scorelines
@@ -543,14 +458,48 @@ function renderH2h(el, games, all, team) {
 // ---------------------------------------------------------------- 6. form over time
 
 function renderRolling(el, games) {
+  rollingChart(el, games, POINTS_FORM);
+}
+
+/** A signed number to `dp` decimals ("+0.3", "−1.2", "0.0"). */
+const sgn = (v, dp = 1) => {
+  const r = +v.toFixed(dp);
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${F.num(Math.abs(r), dp)}`;
+};
+/** Goal difference a game over some games, leaving out forfeits (they have no score); null when none has one. */
+function goalsOf(rows) {
+  const s = rows.filter((r) => r.gf != null);
+  if (!s.length) return null;
+  const gf = d3.sum(s, (r) => r.gf), ga = d3.sum(s, (r) => r.ga);
+  return { v: (gf - ga) / s.length, text: `${gf}–${ga}` };
+}
+// What a rolling form chart measures: `of(games)` gives { v, text } for a window (text is its record, for the table and tooltip).
+const POINTS_FORM = {
+  of: (rows) => { const t = tally(rows); return { v: t.ppg, text: recText(t) }; },
+  fmt: (v) => F.num(v, 1), avg: (v) => F.num(v, 2), tick: (v) => F.num(v, 1),
+  phrase: (v) => `${F.num(v, 1)} points a game`,
+  name: "Points per game", what: "Points per game (3 for a win, 1 for a tie)",
+  recLabel: (W) => `Last ${W} games`, empty: "Form over time", floorZero: true, note: () => "",
+};
+const GD_FORM = {
+  of: goalsOf,
+  fmt: (v) => sgn(v), avg: (v) => sgn(v, 2), tick: (v) => (Number.isInteger(v) ? signed(v) : sgn(v)),
+  phrase: (v) => `a goal difference of ${sgn(v)} a game`,
+  name: "Goal difference a game", what: "Goal difference a game (goals scored minus goals let in)",
+  recLabel: (W) => `Goals, last ${W} games`, empty: "Goal difference over time", floorZero: false,
+  note: (games) => (games.some((r) => r.gf == null) ? " A forfeit has no score: it gets a tick but adds no goals." : ""),
+};
+
+/** Points or goal difference a game (`M`, one of the two above) over the last few games, redrawn after every game. */
+function rollingChart(el, games, M) {
   const P = palette(), RC = resColors(P);
   const n = games.length;
   const W = n >= 10 ? 10 : n >= 5 ? 5 : 0; // games in the window
-  const tot = tally(games);
+  const tot = M.of(games) || { v: 0, text: "–" };
   const pts = games.map((r, i) => {
     const win = W && i + 1 >= W ? games.slice(i + 1 - W, i + 1) : null;
-    const rec = win ? tally(win) : null;
-    return { r, date: r._date, win, rec, v: rec ? rec.ppg : null };
+    const rec = win ? M.of(win) : null;
+    return { r, date: r._date, win, rec, v: rec ? rec.v : null };
   });
   const line = pts.filter((d) => d.v != null);
   const now = line[line.length - 1];
@@ -560,25 +509,24 @@ function renderRolling(el, games) {
   const marked = line.length > 1 && best.v > worst.v;
   // in a short period the best and worst windows share games: shading both would grey out the whole plot
   const shaded = marked && (best.r.date < worst.win[0].date || worst.r.date < best.win[0].date);
-  const one = (v) => F.num(v, 1);
   const span = (d) => fmtRange(d.win[0].date, d.r.date);
-  let title = "Form over time";
-  if (line.length === 1) title = `Our ${W} league games in this period: ${one(now.v)} points a game`;
+  let title = M.empty;
+  if (line.length === 1) title = `Our ${W} league games in this period: ${M.phrase(now.v)}`;
   else if (W) {
-    title = `Our last ${W} games: ${one(now.v)} points a game, against ${one(tot.ppg)} over all ${F.int(n)}` +
-      (!marked ? "" : best === now ? `; that is the best ${W} so far` : `; the best ${W} came in ${monthSpan(best.win[0]._date, best.r._date)} at ${one(best.v)}`);
+    title = `Our last ${W} games: ${M.phrase(now.v)}, against ${M.fmt(tot.v)} over all ${F.int(n)}` +
+      (!marked ? "" : best === now ? `; that is the best ${W} so far` : `; the best ${W} came in ${monthSpan(best.win[0]._date, best.r._date)} at ${M.fmt(best.v)}`);
   }
   const columns = [{ label: "Date", value: (d) => F.fmtDate(d.r.date) }, { label: "Score", num: true, value: (d) => score(d.r) },
-    { label: "Result", value: (d) => RES[d.r.result] }, { label: `Last ${W || 10} games`, num: true, value: (d) => (d.rec ? recText(d.rec) : "–") },
-    { label: "Points per game", num: true, value: (d) => (d.v == null ? "–" : one(d.v)) }];
+    { label: "Result", value: (d) => RES[d.r.result] }, { label: M.recLabel(W || 10), num: true, value: (d) => (d.rec ? d.rec.text : "–") },
+    { label: M.name, num: true, value: (d) => (d.v == null ? "–" : M.fmt(d.v)) }];
   const c = card(el, {
     title,
-    sub: !W ? "Points per game (3 for a win, 1 for a tie) over our most recent league games, redrawn after every game."
-      : `Points per game (3 for a win, 1 for a tie) over the ${W} league games up to each date, so the line starts at game ${W} and moves with every result. ` +
+    sub: !W ? `${M.what} over our most recent league games, redrawn after every game.${M.note(games)}`
+      : `${M.what} over the ${W} league games up to each date, so the line starts at game ${W} and moves with every result. ` +
         `The straight line is the average over all ${pl(n, "game")}. Underneath, each game is a tick: wins in the top row, ties in the middle, losses at the bottom.` +
         (shaded ? ` Shaded: the best ${W} games (${span(best)}) and the worst (${span(worst)}).`
           : marked ? ` The dots mark where the best ${W} games (${span(best)}) and the worst (${span(worst)}) ended; the two share games.` : "") +
-        (W < 10 ? " With fewer than 10 games in this period the window is 5 games, which swings on a single result." : ""),
+        (W < 10 ? " With fewer than 10 games in this period the window is 5 games, which swings on a single result." : "") + M.note(games),
   });
   if (!n) return noGames(c, columns);
   if (!W) {
@@ -594,15 +542,21 @@ function renderRolling(el, games) {
   let [d0, d1] = d3.extent(pts, (d) => d.date);
   if (d3.timeDay.count(d0, d1) < 28) { d0 = d3.timeDay.offset(d0, -14); d1 = d3.timeDay.offset(d1, 14); }
   const x = d3.scaleTime().domain([d0, d1]).range([0, w]);
-  const y = d3.scaleLinear().domain([0, Math.max(d3.max(line, (d) => d.v), tot.ppg, 1)]).nice(4).range([ph, 0]);
+  const lo = M.floorZero ? 0 : Math.min(0, d3.min(line, (d) => d.v), tot.v);
+  const hi = Math.max(d3.max(line, (d) => d.v), tot.v, M.floorZero ? 1 : 0, lo + 1);
+  const y = d3.scaleLinear().domain([lo, hi]).nice(4).range([ph, 0]);
 
-  const bands = marked ? [{ d: best, text: `best ${W}: ${one(best.v)}` }, { d: worst, text: `worst ${W}: ${one(worst.v)}` }] : [];
+  const bands = marked ? [{ d: best, text: `best ${W}: ${M.fmt(best.v)}` }, { d: worst, text: `worst ${W}: ${M.fmt(worst.v)}` }] : [];
   for (const b of bands) {
     b.x1 = x(b.d.date); b.x0 = shaded ? Math.min(x(b.d.win[0]._date), b.x1 - 3) : b.x1;
     if (shaded) g.append("rect").attr("x", b.x0).attr("y", 0).attr("width", b.x1 - b.x0).attr("height", ph).attr("fill", P.wash).attr("rx", 3);
   }
-  yGrid(g, y, w, { ticks: 4, format: one });
+  yGrid(g, y, w, { ticks: 4, format: M.tick });
   xTime(g, x, ht);
+  if (y.domain()[0] < 0) {   // goal difference goes below zero: mark the level line
+    const z = Math.round(y(0)) + 0.5;
+    g.append("line").attr("x1", 0).attr("x2", w).attr("y1", z).attr("y2", z).attr("stroke", P.muted).attr("stroke-width", 1).attr("shape-rendering", "crispEdges");
+  }
 
   // every game as a tick: one row per result, so a double-header or a crowded month hides nothing
   const rowY = (res) => ph + 9 + { W: 0, T: 1, L: 2 }[res] * ROW;
@@ -616,15 +570,15 @@ function renderRolling(el, games) {
     if (t.node().getComputedTextLength() > x(b.date) - x(a.date) - 16) t.remove();
   });
 
-  const avgY = Math.round(y(tot.ppg)) + 0.5;
+  const avgY = Math.round(y(tot.v)) + 0.5;
   g.append("line").attr("x1", 0).attr("x2", w).attr("y1", avgY).attr("y2", avgY).attr("stroke", P.ink2).attr("stroke-width", 1.5);
   g.append("path").datum(line).attr("fill", "none").attr("stroke", P.soccer).attr("stroke-width", 2).attr("stroke-linejoin", "round").attr("stroke-linecap", "round")
     .attr("d", d3.line().curve(d3.curveStepAfter).x((d) => x(d.date)).y((d) => y(d.v)));
   for (const b of bands) if (b.d !== now) g.append("circle").attr("cx", x(b.d.date)).attr("cy", y(b.d.v)).attr("r", 3.5).attr("fill", P.soccer).attr("stroke", P.surface).attr("stroke-width", 1.5);
   g.append("circle").attr("cx", x(now.date)).attr("cy", y(now.v)).attr("r", 4).attr("fill", P.soccer).attr("stroke", P.surface).attr("stroke-width", 2);
-  g.append("text").attr("class", "annot halo").attr("x", x(now.date) + 8).attr("y", y(now.v)).attr("dy", "0.32em").text(one(now.v));
+  g.append("text").attr("class", "annot halo").attr("x", x(now.date) + 8).attr("y", y(now.v)).attr("dy", "0.32em").text(M.fmt(now.v));
   // the average is named just above or below its line, wherever the form line leaves the most room
-  const avgText = g.append("text").attr("class", "annot halo").text(`average ${F.num(tot.ppg, 2)}`);
+  const avgText = g.append("text").attr("class", "annot halo").text(`average ${M.avg(tot.v)}`);
   const aw = avgText.node().getComputedTextLength(), upTo = d3.bisector((d) => d.date).right;
   // the line is stepped, so between two samples it also covers everything from one height to the other
   const crowd = (q) => {
@@ -653,7 +607,7 @@ function renderRolling(el, games) {
     ring.attr("visibility", q.v == null ? "hidden" : "visible").attr("cx", x(d.date)).attr("cy", q.v == null ? 0 : y(q.v));
     tooltip.show(ev, { title: `${DAY(d.date)} ${F.fmtDate(d.date)}`, rows: [
       ...d.games.map((k) => ({ label: `${RES[k.r.result]}${k.r._opp ? ` v ${opp.name(k.r)}` : ""}`, value: score(k.r), color: RC[k.r.result] })),
-      ...(q.rec ? [{ label: `Last ${W} games`, value: recText(q.rec) }, { label: "Points per game", value: one(q.v), color: P.soccer, mark: "line" }] : [])],
+      ...(q.rec ? [{ label: M.recLabel(W), value: q.rec.text }, { label: M.name, value: M.fmt(q.v), color: P.soccer, mark: "line" }] : [])],
     note: q.rec ? null : `The line starts at game ${W}` });
   };
   const hide = () => { cross.attr("visibility", "hidden"); ring.attr("visibility", "hidden"); tooltip.hide(); };
@@ -661,7 +615,7 @@ function renderRolling(el, games) {
   g.append("rect").attr("class", "hit").attr("width", w).attr("height", ht)
     .on("pointermove", (ev) => showAt(bis(days, x.invert(d3.pointer(ev)[0])), ev))
     .on("pointerleave", hide);
-  svg.attr("tabindex", 0).attr("aria-label", `Points per game over the last ${W} games: use arrow keys to step through match days`)
+  svg.attr("tabindex", 0).attr("aria-label", `${M.name} over the last ${W} games: use arrow keys to step through match days`)
     .on("focus", function () { showAt(idx, focusEvent(this)); })
     .on("blur", hide)
     .on("keydown", function (ev) {
@@ -670,7 +624,7 @@ function renderRolling(el, games) {
         showAt(idx + (ev.key === "ArrowLeft" ? -1 : 1), focusEvent(cross.node()));
       }
     });
-  legend(c.legend, [{ label: `Points per game, last ${W} games`, color: P.soccer, mark: "ln" },
+  legend(c.legend, [{ label: `${M.name}, last ${W} games`, color: P.soccer, mark: "ln" },
     { label: `Average over all ${pl(n, "game")}`, color: P.ink2, mark: "ln" }, ...resLegend(P)]);
   c.setTable(columns, pts.slice().reverse());
 }

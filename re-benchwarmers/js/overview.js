@@ -1,8 +1,8 @@
 // The top of the page: the team's name, its record in the chosen period, and six headline numbers.
-import { inPeriod } from "./state.js?v=93b8fe72c7";
-import { h } from "./ui.js?v=93b8fe72c7";
-import * as F from "./format.js?v=93b8fe72c7";
-import { playoffSeasons } from "./sections/playoffs.js?v=93b8fe72c7";
+import { inPeriod } from "./state.js?v=6ed842be6b";
+import { h } from "./ui.js?v=6ed842be6b";
+import * as F from "./format.js?v=6ed842be6b";
+import { playoffSeasons } from "./sections/playoffs.js?v=6ed842be6b";
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
 const signed = (v, digits = 0) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${F.num(Math.abs(v), digits)}`;

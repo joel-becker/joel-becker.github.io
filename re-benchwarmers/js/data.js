@@ -3,7 +3,7 @@
 // The sections in js/sections/ are shared with the training log (~/projects/health-dashboard), so the shape is a
 // contract (see CLAUDE.md, "The data the sections read"). Fields that start with an underscore may be missing:
 // config.toml [public] can leave names out of team.json, and every card has to cope (it hides, or drops the name).
-import { toDate } from "./state.js?v=93b8fe72c7";
+import { toDate } from "./state.js?v=6ed842be6b";
 
 export function prepare(raw) {
   const league = (raw.league || []).map((g) => {

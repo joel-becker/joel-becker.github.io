@@ -1,17 +1,17 @@
 // Entry point: load the team's data, wire the controls, draw every section.
-import { state, setState, subscribe, restoreState, periods, currentPeriod } from "./state.js?v=93b8fe72c7";
-import { segmented, h } from "./ui.js?v=93b8fe72c7";
-import { prepare } from "./data.js?v=93b8fe72c7";
-import * as F from "./format.js?v=93b8fe72c7";
-import * as overview from "./overview.js?v=93b8fe72c7";
-import * as about from "./about.js?v=93b8fe72c7";
-import * as league from "./sections/league.js?v=93b8fe72c7";
-import * as snake from "./sections/snake.js?v=93b8fe72c7";
-import * as standings from "./sections/standings.js?v=93b8fe72c7";
-import * as playoffs from "./sections/playoffs.js?v=93b8fe72c7";
-import * as lineups from "./sections/lineups.js?v=93b8fe72c7";
-import * as nights from "./sections/nights.js?v=93b8fe72c7";
-import * as squads from "./sections/squads.js?v=93b8fe72c7";
+import { state, setState, subscribe, restoreState, periods, currentPeriod } from "./state.js?v=6ed842be6b";
+import { segmented, h } from "./ui.js?v=6ed842be6b";
+import { prepare } from "./data.js?v=6ed842be6b";
+import * as F from "./format.js?v=6ed842be6b";
+import * as overview from "./overview.js?v=6ed842be6b";
+import * as about from "./about.js?v=6ed842be6b";
+import * as league from "./sections/league.js?v=6ed842be6b";
+import * as snake from "./sections/snake.js?v=6ed842be6b";
+import * as standings from "./sections/standings.js?v=6ed842be6b";
+import * as playoffs from "./sections/playoffs.js?v=6ed842be6b";
+import * as lineups from "./sections/lineups.js?v=6ed842be6b";
+import * as nights from "./sections/nights.js?v=6ed842be6b";
+import * as squads from "./sections/squads.js?v=6ed842be6b";
 
 const SECTIONS = [overview, league, snake, standings, playoffs, lineups, nights, squads, about];
 
