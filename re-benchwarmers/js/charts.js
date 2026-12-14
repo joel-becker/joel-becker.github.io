@@ -1,7 +1,7 @@
 // Reusable chart primitives (d3 v7, global). Marks follow the dataviz spec:
 // thin bars (<=24px) with 4px rounded data-ends, 2px lines, >=8px markers with a
 // surface ring, hairline recessive grid, crosshair/tooltip hover on everything.
-import { tooltip, focusEvent } from "./ui.js?v=93b8fe72c7";
+import { tooltip, focusEvent } from "./ui.js?v=6ed842be6b";
 
 export const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 

@@ -3,10 +3,10 @@
 // Every card here needs the per-game lineups (`_lineup`, and `_women` or `_dropins` for those two cards):
 // where the data leaves them out, the card hides itself.
 // An RSVP is not attendance: the words are always "said yes".
-import { inPeriod } from "../state.js?v=93b8fe72c7";
-import { h, card, legend, tooltip, focusEvent } from "../ui.js?v=93b8fe72c7";
-import { palette, frame, inkOn, hbarPath } from "../charts.js?v=93b8fe72c7";
-import * as F from "../format.js?v=93b8fe72c7";
+import { inPeriod } from "../state.js?v=6ed842be6b";
+import { h, card, legend, tooltip, focusEvent } from "../ui.js?v=6ed842be6b";
+import { palette, frame, inkOn, hbarPath } from "../charts.js?v=6ed842be6b";
+import * as F from "../format.js?v=6ed842be6b";
 
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MIN_GAMES = 10;   // games with a lineup needed before any card draws
