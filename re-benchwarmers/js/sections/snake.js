@@ -1,9 +1,9 @@
 // Season snake: one running-total line per league season, every one starting from zero before game 1,
 // which shows which season pulled ahead and when. Our own games only (data.soccer.league).
-import { inPeriod, toMonth } from "../state.js?v=69bd236a68";
-import { h, card, legend, tooltip, focusEvent, segmented } from "../ui.js?v=69bd236a68";
-import { palette, frame, yGrid } from "../charts.js?v=69bd236a68";
-import * as F from "../format.js?v=69bd236a68";
+import { inPeriod, toMonth } from "../state.js?v=93b8fe72c7";
+import { h, card, legend, tooltip, focusEvent, segmented } from "../ui.js?v=93b8fe72c7";
+import { palette, frame, yGrid } from "../charts.js?v=93b8fe72c7";
+import * as F from "../format.js?v=93b8fe72c7";
 
 let measure = "pts";
 
@@ -285,8 +285,10 @@ function draw(el, all, p, asOf) {
 
   // ---------------------------------------------------------------- lines: the crowd first, the highlighted ones on top
   const line = d3.line().x((v, i) => x(i)).y((v) => y(v));
-  const LOOK = { now: { stroke: P.soccer, width: 3, r: 4, ring: 2, opacity: 1 }, mark: { stroke: P.ink2, width: 2, r: 4, ring: 2, opacity: 1 },
-    rest: { stroke: P.muted, width: 1.25, r: narrow ? 1.75 : 2, ring: 0, opacity: 0.5 } };
+  // every line is partly see-through, so where seasons run together the ones underneath still show (Joel, 13 Dec 2026:
+  // "use more somewhat low-alpha if there are overlapping lines"); hovering a line draws it solid
+  const LOOK = { now: { stroke: P.soccer, width: 3, r: 4, ring: 2, opacity: 0.8 }, mark: { stroke: P.ink2, width: 2, r: 4, ring: 2, opacity: 0.6 },
+    rest: { stroke: P.muted, width: 1.25, r: narrow ? 1.75 : 2, ring: 0, opacity: 0.45 } };
   const snake = (parent, s, look) => {
     const gg = parent.append("g").attr("opacity", look.opacity).attr("pointer-events", "none");
     gg.append("path").attr("d", line(s.run)).attr("fill", "none").attr("stroke", look.stroke).attr("stroke-width", look.width)
@@ -300,7 +302,7 @@ function draw(el, all, p, asOf) {
   const plot = g.append("g");
   for (const s of stack.filter((q) => q.tier === "rest")) snake(plot, s, LOOK.rest);
   if (K) plot.append("path").attr("d", line(avg)).attr("fill", "none").attr("stroke", P.ink2).attr("stroke-width", 1.5).attr("stroke-dasharray", "5 4")
-    .attr("opacity", 0.8).attr("pointer-events", "none");
+    .attr("opacity", 0.7).attr("pointer-events", "none");
   for (const s of stack.filter((q) => q.tier !== "rest")) snake(plot, s, LOOK[s.tier]);
 
   // ---------------------------------------------------------------- direct labels at the line ends, kept off the lines and each other
