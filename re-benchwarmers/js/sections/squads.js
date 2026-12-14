@@ -3,9 +3,9 @@
 //
 // Nobody is a special case: the lists hold everyone, counted by the same rules. If `data.team.me` is a display
 // name, that person's row is labelled "Me" in bold, and nothing else differs.
-import { h, card, legend, tooltip, focusEvent, dataTable } from "../ui.js?v=69bd236a68";
-import { palette, frame, yGrid, xTime } from "../charts.js?v=69bd236a68";
-import * as F from "../format.js?v=69bd236a68";
+import { h, card, legend, tooltip, focusEvent, dataTable } from "../ui.js?v=93b8fe72c7";
+import { palette, frame, yGrid, xTime } from "../charts.js?v=93b8fe72c7";
+import * as F from "../format.js?v=93b8fe72c7";
 
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const IDS = ["squadsize-card", "squadrecord-card"];
@@ -124,7 +124,7 @@ function renderSize(el, { P, seasons, priv }) {
     else g.append("line").attr("x1", x(run[0].at)).attr("x2", x(run[0].at)).attr("y1", y(run[0].back)).attr("y2", y(run[0].all)).attr("stroke", P.other).attr("stroke-width", 5).attr("opacity", 0.45);
     for (const sr of series) {
       if (run.length > 1) g.append("path").attr("d", d3.line().x((d) => x(d.at)).y((d) => y(d[sr.key]))(run)).attr("fill", "none").attr("stroke", sr.color).attr("stroke-width", 2)
-        .attr("stroke-linejoin", "round");
+        .attr("stroke-linejoin", "round").attr("opacity", 0.7);   // see-through, so a line still shows where the other runs over it
     }
   }
   for (const sr of series) {

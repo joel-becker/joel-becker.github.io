@@ -1,6 +1,6 @@
 // About: where the numbers come from and how to read them.
-import { h, card } from "./ui.js?v=69bd236a68";
-import * as F from "./format.js?v=69bd236a68";
+import { h, card } from "./ui.js?v=93b8fe72c7";
+import * as F from "./format.js?v=93b8fe72c7";
 
 export function render(data) {
   const el = document.getElementById("about-card");
