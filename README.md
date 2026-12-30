@@ -24,11 +24,13 @@ Note: `hugo server` won't work properly for the main site because `index.html` i
 ├── digital-garden/     # Generated HTML for digital garden (committed)
 ├── css/                # Custom CSS overrides
 ├── scss/               # Compiled CSS (no source .scss files exist)
-├── plugins/            # Bootstrap, jQuery, FontAwesome, etc.
+├── plugins/            # Bootstrap, jQuery, FontAwesome, animate.css, WOW.js
 ├── images/             # All images including publication thumbnails
 │   ├── CV/             # CV PDF
 │   └── publications/   # Paper thumbnails
-└── js/                 # Custom JavaScript
+├── js/                 # script.min.js (homepage), menu.js (phone menu on garden pages)
+├── re-benchwarmers/    # Written by ~/projects/re-benchwarmers, don't edit here
+└── live-band-karaoke-rsvps/  # Written by ~/projects/live-band-karaoke, don't edit here
 ```
 
 ## How Things Work
@@ -36,13 +38,20 @@ Note: `hugo server` won't work properly for the main site because `index.html` i
 ### Homepage (`index.html`)
 - Completely static HTML, not processed by Hugo
 - To edit: modify `index.html` directly
-- Sections: About → Research → Media → Contact
+- Sections: About → Research → Contact
 
 ### Digital Garden
 - Content lives in `content/digital-garden/*.md`
 - Uses Hugo templates from `layouts/digital-garden/`
-- To rebuild: `hugo` (outputs to `digital-garden/` and `public/`)
-- Has its own navigation, categories, archive (via `digital-garden/archive.json`)
+- `hugo` only writes to `public/`, which is git-ignored and not served. Rebuild the published posts and copy them into place with:
+
+  ```bash
+  hugo
+  for page in digital-garden/*/; do cp "public/${page}index.html" "$page"; done
+  ```
+
+- To publish a new post: `mkdir digital-garden/<name>`, run the two lines above, and add the post to `digital-garden/archive.json`. Posts without a folder in `digital-garden/` stay unpublished, though their markdown is still public in this repo.
+- `digital-garden/index.html` and `digital-garden/archive.json` are edited by hand. The index page builds its categories and archive lists from `archive.json`.
 
 ### Styling
 - Main styles: `scss/style.min.*.css` (compiled, no source files)
@@ -53,6 +62,8 @@ Note: `hugo server` won't work properly for the main site because `index.html` i
 ## Deployment
 
 Site is deployed via GitHub Pages directly from the `master` branch root (not from `/public`). Push to `master` to deploy.
+
+The GitHub Actions job (`.github/workflows/gh-pages.yml`) deploys nothing. It fails if a served page has a broken internal link or image, and lists dead external links in the job summary.
 
 ## Known Issues / Tech Debt
 

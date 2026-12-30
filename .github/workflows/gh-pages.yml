@@ -5,28 +5,31 @@ on:
     branches:
       - master
 
+# GitHub Pages publishes the repo root by itself. This only checks the links in the files visitors get.
 jobs:
-  build-and-check:
+  check-links:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-          fetch-depth: 0
+      - uses: actions/checkout@v5
 
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@v3
-        with:
-          hugo-version: 'latest'
-
-      - name: Build
-        run: hugo --minify
-
-      - name: Copy archive.json
-        run: cp digital-garden/archive.json public/digital-garden/archive.json
-
-      - name: Check links
+      # images/favicon.png is a known gap (see README), so it doesn't fail the job
+      - name: Internal links and images (a broken one fails the job)
         uses: lycheeverse/lychee-action@v2
         with:
-          args: --no-progress public/
+          lycheeVersion: v0.24.2
+          args: >-
+            --no-progress --offline --include-fragments --index-files index.html
+            --root-dir ${{ github.workspace }} --exclude 'images/favicon\.png$'
+            index.html digital-garden live-band-karaoke-rsvps re-benchwarmers
+
+      # Many news sites refuse robots (401, 403, 406, 429, 999), so those answers don't count as dead
+      - name: External links (dead ones are listed in the job summary)
+        if: always()
+        uses: lycheeverse/lychee-action@v2
+        with:
+          lycheeVersion: v0.24.2
+          args: >-
+            --no-progress --root-dir ${{ github.workspace }} --exclude 'images/favicon\.png$'
+            --accept 200..=299,401,403,406,429,999
+            index.html digital-garden
           fail: false
