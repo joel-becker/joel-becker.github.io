@@ -19,6 +19,6 @@ I've done more profound versions of this before. Examples include:
 1. Enjoying soccer. When I was a kid I thought that sports were dumb. Then, aged ~12, I decided that I wanted more guy friends, surveyed the things that guys did, and settled on soccer. I ended this period with a 300,000-strong audience for my soccer takes, and a co-owned statistics consultancy advising professional teams.
 2. [Working hard](https://forum.effectivealtruism.org/posts/bCLoXDbnYSQab8T5t/how-have-you-become-more-hard-working?commentId=SeZXXBWtB43AKsSwJ).
 3. Loving America. I grew up thinking that the US seemed almost barbaric, moved there, changed my mind, made loving the US a significant part of my personality. I think this gave me the force-of-will required for self-sponsoring the O-1.
-4. Being athletic. After I [fell off the exercise train in 2022-23](https://joel-becker.shinyapps.io/life-dashboard/), I [wrote about weightlifting](https://joel-becker.com/digital-garden/exercise-vs-diet/), in order to give myself evidence that I was the kind of person who exercised. I've since hit some all-time personal bests.
+4. Being athletic. After I fell off the exercise train in 2022-23, I [wrote about weightlifting](https://joel-becker.com/digital-garden/exercise-vs-diet/), in order to give myself evidence that I was the kind of person who exercised. I've since hit some all-time personal bests.
 
 A remaining curiosity: what are the limits here?
