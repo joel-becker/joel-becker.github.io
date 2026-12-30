@@ -2,3 +2,7 @@
     max-width: 100%; /* Adjust this value as needed */
     height: auto; /* This maintains the aspect ratio */
 }
+
+.text-box iframe {
+    max-width: 100%;  /* Embedded videos have a fixed width that is wider than a phone */
+}

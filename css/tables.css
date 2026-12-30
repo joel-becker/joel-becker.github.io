@@ -32,6 +32,8 @@ tbody tr:hover {
 
 @media screen and (max-width: 768px) {
   table {
+    display: block;  /* so a wide table scrolls sideways instead of widening the page */
+    overflow-x: auto;
     font-size: 12px;
   }
   
