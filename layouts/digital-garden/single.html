@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <title>{{ .Title }}</title>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
   <!-- mobile responsive meta -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,8 +12,6 @@
 
   <!-- plugins -->
   <link rel="stylesheet" href="/plugins/bootstrap/bootstrap.css ">
-  <link rel="stylesheet" href="/plugins/fontawesome/font-awesome.min.css ">
-  <link rel="stylesheet" href="/plugins/animate/animate.css ">
 
   <!-- Main Stylesheet -->
   <link rel="stylesheet" href="/scss/style.min.53ff68cb90dc1b86bdbd31e3266fe55ad04ff65d8e92c7b5049942e86af6932b.css" integrity="sha256-U/9oy5DcG4a9vTHjJm/lWtBP9l2Okse1BJlC6Gr2kys=" media="screen">
@@ -27,13 +24,14 @@
   <link rel="stylesheet" href="/css/headings.css">
   <link rel="stylesheet" href="/css/tables.css">
 
-  <!-- MathJax -->
-  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
-  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  {{- /* MathJax is 1.2 MB, so load it only on posts with \\( \\), \\[ \\] or $$ $$ maths. */}}
+  {{- if findRE `\\\(|\\\[|\$\$` .Content 1 }}
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha384-Wuix6BuhrWbjDBs24bXrjf4ZQ5aFeFWBuKkFekO2t8xFU0iNaLQfp2K6/1Nxveei" crossorigin="anonymous"></script>
+  {{- end }}
 
   <!--Favicon-->
-  <link rel="shortcut icon" href="images/favicon.png " type="image/x-icon">
-  <link rel="icon" href="images/favicon.png " type="image/x-icon">
+  <link rel="shortcut icon" href="/images/favicon.png" type="image/x-icon">
+  <link rel="icon" href="/images/favicon.png" type="image/x-icon">
 
   <!-- Global site tag (gtag.js) - Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=UA-165204758-1"></script>
